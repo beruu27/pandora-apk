@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,7 +26,12 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pandora-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk pandora.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest pandora.apk --target ${{ github.sha }} --title "pandora apk" --notes "APK terbaru, unduh file pandora.apk"
